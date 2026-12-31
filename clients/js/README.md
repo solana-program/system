@@ -33,3 +33,22 @@ pnpm format:fix
 ```
 
 Equivalent `make` targets from the repo root are `make lint-js-clients-js` and `make format-check-js-clients-js`.
+
+## Build an instruction from JSON addresses
+
+If an API receives base58 strings and a wallet will sign later, validate each address with `address()`. For a required signer, wrap the address in `createNoopSigner()`. This preserves the signer requirement without providing a signature.
+
+```ts
+import { address, createNoopSigner } from '@solana/kit';
+import { getTransferSolInstruction } from '@solana-program/system';
+
+function buildTransfer(input: { source: string; destination: string; lamports: string }) {
+    return getTransferSolInstruction({
+        source: createNoopSigner(address(input.source)),
+        destination: address(input.destination),
+        amount: BigInt(input.lamports),
+    });
+}
+```
+
+The source is a writable signer and the destination is writable. For `getCreateAccountInstruction`, both `payer` and `newAccount` require signers. The wallet or signing service must still sign the transaction for each required address before submission.

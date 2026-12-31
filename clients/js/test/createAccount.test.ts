@@ -1,7 +1,7 @@
-import { fetchEncodedAccount, generateKeyPairSigner } from '@solana/kit';
+import { AccountRole, address, createNoopSigner, fetchEncodedAccount, generateKeyPairSigner } from '@solana/kit';
 import { expect, it } from 'vitest';
 
-import { SYSTEM_PROGRAM_ADDRESS } from '../src';
+import { getCreateAccountInstruction, SYSTEM_PROGRAM_ADDRESS } from '../src';
 import { createTestClient } from './_setup';
 
 it('creates a new empty account', async () => {
@@ -29,4 +29,19 @@ it('creates a new empty account', async () => {
         exists: true,
         space,
     });
+});
+
+it('requires both addresses to sign account creation with noop signers', () => {
+    const payer = address('9aE3e5LQT2qKDpnoYytMVNFq7ZtbBFCpTyvKUJUx5MkX');
+    const recipient = address('HgnzqSaAXxcw3acG33VRMMjsuDSCVr6oT56iyY9BWmzH');
+    const { accounts } = getCreateAccountInstruction({
+        payer: createNoopSigner(payer),
+        newAccount: createNoopSigner(recipient),
+        space: 0n,
+        lamports: 1n,
+        programAddress: SYSTEM_PROGRAM_ADDRESS,
+    });
+
+    expect(accounts[0]).toMatchObject({ address: payer, role: AccountRole.WRITABLE_SIGNER });
+    expect(accounts[1]).toMatchObject({ address: recipient, role: AccountRole.WRITABLE_SIGNER });
 });
